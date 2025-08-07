@@ -1,0 +1,45 @@
+const express = require('express');
+const axios = require('axios');
+const app = express();
+
+app.use(express.json());
+
+// POST /lark-to-zapier
+app.post('/lark-to-zapier', async (req, res) => {
+const { event } = req.body;
+
+if (event && event.message) {
+try {
+const messageRaw = JSON.parse(event.message.content).text;
+const sender = event.sender.sender_id.user_id;
+
+// Zapier Webhook URL
+const ZAPIER_WEBHOOK = 'https://hooks.zapier.com/hooks/catch/17366827/u47l9lj/';
+
+await axios.post(ZAPIER_WEBHOOK, {
+message: messageRaw,
+sender: sender,
+timestamp: new Date().toISOString()
+});
+
+console.log(`✅ 转发成功: ${messageRaw}`);
+res.status(200).send({ code: 0 });
+} catch (err) {
+console.error('❌ 转发失败:', err.message);
+res.status(500).send({ error: 'Failed to forward to Zapier' });
+}
+} else {
+res.status(400).send({ error: 'Invalid payload' });
+}
+});
+
+// Health check
+app.get('/', (req, res) => {
+res.send('Lark to Zapier webhook is running.');
+});
+
+// Port from Railway or default
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+console.log(`🚀 Server running on port ${PORT}`);
+});
